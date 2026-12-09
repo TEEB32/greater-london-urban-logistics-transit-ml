@@ -1,0 +1,9 @@
+column,description,type,origin_or_calculation
+local_authority,Greater London local authority name,categorical,Observed in DfT CGN0503e
+ons_area_code,ONS local authority area code,categorical,Observed in DfT CGN0503e
+road_name,Locally managed A-road name or number,categorical,Observed in DfT CGN0503e
+year,Calendar year from 2021 through 2025,integer,Observed in DfT CGN0503e
+average_speed_mph,Annual flow-weighted average speed in miles per hour,float,Observed in DfT CGN0503e
+road_segment_id,Local authority plus road name identifier,string,Derived in notebook from ons_area_code and road_name
+average_speed_kmh,Average speed in kilometres per hour,float,Derived in notebook as average_speed_mph times 1.609344
+travel_time_mins_per_km,Minutes required to travel one kilometre at the reported average speed,float,Derived in notebook as 60 divided by average_speed_kmh; proxy rate not an individual journey duration
