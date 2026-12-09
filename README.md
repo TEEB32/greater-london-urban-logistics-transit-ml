@@ -38,6 +38,19 @@ The notebook performs data loading, cleaning, feature engineering, exploratory a
 - Random Forest Regression
 - Gradient Boosting Regression
 
+## Research gap and limitations
+
+The study addresses the challenge of analysing urban logistics transit-time patterns when detailed delivery-journey data is not available in the datasets used. It uses annual road-speed statistics and freight-vehicle traffic counts to examine whether road-level freight activity helps explain variation in transit-time estimates. The following limitations define the scope of the evidence and the questions that remain open for further research:
+
+- **Proxy measure:** The target is derived from annual average road speeds. The datasets do not contain observed delivery trips, parcel movements, journey timestamps or individual delivery routes.
+- **Vehicle coverage:** Speed observations cover cars and vans, rather than lorries. The LGV and HGV traffic counts are separate measures, and van counts include non-delivery use.
+- **Limited journey conditions:** The datasets do not provide time-of-day, weather, roadworks or individual journey-length information.
+- **Estimated traffic counts:** Some road-level traffic counts are estimates rather than direct observations.
+- **Change in speed-data sample:** The DfT changed its GPS speed sample in April 2025, which may affect comparability across the study period.
+- **Geographical and analytical scope:** The analysis is limited to A-roads. The relationships identified are associations and should not be interpreted as evidence of causation.
+
+These limitations point to opportunities for further research using observed delivery-vehicle journeys, more detailed temporal and route-level information, and a broader range of road types.
+
 ## Run the analysis
 
 Open [`notebooks/greater_london_road_travel_time_analysis.ipynb`](notebooks/greater_london_road_travel_time_analysis.ipynb) in Jupyter or Google Colab and select **Run all**.
