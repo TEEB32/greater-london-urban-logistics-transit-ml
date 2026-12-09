@@ -1,105 +1,59 @@
-# A Comparative Analysis of Machine Learning Regression Models for Predicting Urban Logistics Transit Times in Greater London (2021–2025)
+# A comparative analysis of machine learning regression models for predicting urban logistics transit times in Greater London (2021–2025)
 
-## Project Overview
+## Project overview
 
-This study applies machine-learning regression to examine road travel-time patterns relevant to urban logistics across Greater London. It uses the Department for Transport's annual local A-road speed statistics for 2021–2025 and converts reported average speeds into a travel-time measure expressed in minutes per kilometre.
+This project compares machine-learning regression models for analysing road travel-time patterns relevant to urban logistics across Greater London. It combines annual A-road speed statistics with road traffic counts for light goods vehicles (LGVs) and heavy goods vehicles (HGVs).
 
-Four regression approaches are developed and compared to determine which provides the strongest predictive performance on held-out authority–road units.
+## Aim
 
-## Research Objectives
+The study evaluates a mean baseline, multiple linear regression, random forest and gradient boosting. It also tests whether LGV and HGV traffic variables improve prediction of road transit time, measured in minutes per kilometre.
 
-1. Prepare a consistent 2021–2025 dataset of local A-road speed observations across Greater London.
-2. Explore differences in road travel-time intensity by year, local authority and road.
-3. Derive a minutes-per-kilometre target from the published average-speed measure.
-4. Develop and evaluate a Naive Mean Baseline, Multiple Linear Regression, Random Forest and Gradient Boosting model.
-5. Compare model performance using Root Mean Squared Error (RMSE) and Mean Absolute Error (MAE), alongside R-squared.
-6. Identify the features that contribute most strongly to model predictions.
+## Data
 
-## Study Area and Dataset
+The analysis uses two Department for Transport datasets:
 
-The study covers all **33 Greater London local authorities**: the 32 London boroughs and the City of London.
+- **Annual A-road speeds:** DfT table CGN0503e, covering Greater London local authorities and the years 2021–2025. The source data is stored in `data/`.
+- **Annual average daily flow (AADF):** London road traffic records containing LGV, HGV and total motor-vehicle flows. The notebook downloads the records from the [DfT London road traffic data](https://roadtraffic.dft.gov.uk/regions/E12000007) when a saved snapshot is not present.
 
-| Dataset characteristic | Description |
-|---|---|
-| Official source | UK Department for Transport (DfT), table CGN0503e |
-| Reporting period | 2021–2025 |
-| Geographic coverage | 33 Greater London local authorities |
-| Valid observations | 1,849 authority–road–year records |
-| Unique authority–road units | 374 |
-| Road coverage | Locally managed A roads |
-| Published speed measure | Annual flow-weighted average speed in miles per hour |
-| Model target | `travel_time_mins_per_km` |
+The datasets are joined by local-authority code, road name and year. The analysis derives road transit time in minutes per kilometre from average speed and constructs freight-flow measures from the LGV and HGV counts. The datasets are published under the Open Government Licence v3.0.
 
-**Dataset file:** `data/greater_london_a_road_speeds_2021_2025.csv.gz`
+## Research objectives
 
-**Data dictionary:** `data/DATA_DICTIONARY.csv`
-
-The target variable is derived from the published average speed:
-
-```
-travel_time_mins_per_km = 60 / (average_speed_mph × 1.609344)
-```
-
-The resulting measure expresses the average travel time associated with one kilometre of road movement, using the annual speed reported for each authority–road–year observation.
+1. Prepare and combine Greater London A-road speed and traffic-flow data for 2021–2025.
+2. Derive a consistent road transit-time measure in minutes per kilometre.
+3. Explore the relationship between LGV/HGV traffic and road transit time.
+4. Train and compare the four regression approaches.
+5. Evaluate whether freight-traffic variables improve model performance.
+6. Identify the variables that contribute most to the selected model's predictions.
+7. Illustrate model predictions for selected five-kilometre A-road legs.
 
 ## Methodology
 
-The analysis follows a single reproducible workflow:
+The notebook performs data loading, cleaning, feature engineering, exploratory analysis and a road-level train/test split. Entire road units are assigned to either training or test data. Random Forest and Gradient Boosting are tuned using grouped five-fold cross-validation. Model performance is assessed using cross-validation RMSE, holdout RMSE, MAE, freight-weighted MAE and R-squared. An ablation comparison evaluates model performance with and without freight-traffic variables, while permutation importance examines predictor contributions.
 
-1. **Data acquisition:** load the DfT-derived dataset committed to this repository.
-2. **Data preparation:** validate the reporting years and authority coverage, clean the required fields and construct authority–road identifiers.
-3. **Target construction:** convert average speeds from miles per hour to kilometres per hour and calculate minutes per kilometre.
-4. **Exploratory analysis:** examine the distribution of the target and compare annual and local-authority patterns.
-5. **Feature preparation:** use year as a numeric feature and local authority and road name as categorical features.
-6. **Training and testing:** create an approximately 80/20 holdout split by complete authority–road units.
-7. **Model development:** train the four regression models and tune the Random Forest and Gradient Boosting models through five-fold GroupKFold cross-validation.
-8. **Model evaluation:** compare predictions on the same holdout set using RMSE, MAE and R-squared.
-9. **Feature analysis:** use permutation importance and tree-based feature importance to examine the contribution of the input features.
+## Models
 
-## Regression Models
+- Naive Mean Baseline
+- Multiple Linear Regression
+- Random Forest Regression
+- Gradient Boosting Regression
 
-| Model | Role in the comparison |
-|---|---|
-| Naive Mean Baseline | Reference model that predicts the training-set mean |
-| Multiple Linear Regression | Linear regression benchmark using encoded categorical variables |
-| Random Forest | Ensemble of decision trees, with hyperparameter tuning |
-| Gradient Boosting | Sequential boosting regression model, with hyperparameter tuning |
+## Run the analysis
 
-## Model Findings
+Open [`notebooks/greater_london_road_travel_time_analysis.ipynb`](notebooks/greater_london_road_travel_time_analysis.ipynb) in Jupyter or Google Colab and select **Run all**.
 
-The holdout comparison produced the following results:
+The notebook loads the road-speed dataset directly from this repository. It downloads London's DfT AADF data when a saved freight-flow snapshot is not available and saves the downloaded file in `data/`. Committing that generated snapshot to the repository makes subsequent runs use the same traffic-flow input.
 
-| Model | RMSE (minutes/km) | MAE (minutes/km) |
-|---|---:|---:|
-| **Random Forest** | **0.9569** | **0.7252** |
-| Gradient Boosting | 0.9801 | 0.7662 |
-| Multiple Linear Regression | 1.0761 | 0.7724 |
-| Naive Mean Baseline | 1.2050 | 0.9564 |
+Install the packages listed in [`requirements.txt`](requirements.txt) before running the notebook in a local Jupyter environment.
 
-Random Forest achieved the lowest RMSE and MAE among the four models in this evaluation. Gradient Boosting ranked second by RMSE, followed by Multiple Linear Regression and the Naive Mean Baseline.
+## Results
 
-The feature-importance analysis ranked **local authority** as the strongest predictor, followed by **road name** and **year**. The results show the value of modelling geographic and road-level differences when analysing travel-time patterns across Greater London.
+The notebook generates the model-comparison table, freight-variable ablation results, permutation-importance chart and illustrative five-kilometre road-leg predictions when executed.
 
-## Reproducibility and Notebook
+## Repository structure
 
-The complete analysis is contained in one Jupyter notebook:
-
-[`notebooks/greater_london_road_travel_time_analysis.ipynb`](notebooks/greater_london_road_travel_time_analysis.ipynb)
-
-Open the notebook in Jupyter or Google Colab and select **Run all**. The notebook loads the compressed dataset directly from this repository's public raw GitHub URL, then performs data validation, exploratory analysis, feature preparation, model training, tuning, evaluation and feature-importance analysis.
-
-No manual CSV upload is required.
-
-## Official Data Sources
-
-1. Department for Transport, [Average speed, delay and reliability of travel times (CGN)](https://www.gov.uk/government/statistical-data-sets/average-speed-delay-and-reliability-of-travel-times-cgn).
-2. Department for Transport, [Travel time measures for local A roads: January to December 2025](https://www.gov.uk/government/statistics/travel-time-measures-for-the-strategic-road-network-and-local-a-roads-january-to-december-2025/travel-time-measures-for-local-a-roads-january-to-december-2025-report).
-3. Department for Transport, [Travel time statistics background quality report](https://www.gov.uk/government/publications/road-congestion-and-travel-time-statistics-information/travel-time-statistics-background-quality-report).
-
-## Repository Structure
-
-```
-.
+```text
+greater-london-urban-logistics-transit-ml/
 ├── data/
 │   ├── greater_london_a_road_speeds_2021_2025.csv.gz
 │   └── DATA_DICTIONARY.csv
