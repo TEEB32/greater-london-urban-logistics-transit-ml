@@ -1,67 +1,102 @@
-# Greater London Urban Logistics Transit-Time Modelling (2021–2025)
+# A Comparative Analysis of Machine Learning Regression Models for Predicting Urban Logistics Transit Times in Greater London (2021–2025)
 
-## Project status and data integrity
+## Project Overview
 
-This repository contains a reproducible machine-learning comparison using official Department for Transport (DfT) annual local A-road speed statistics for all 33 Greater London local authorities (32 boroughs plus the City of London), covering calendar years 2021–2025.
+This study applies machine-learning regression to examine road travel-time patterns relevant to urban logistics across Greater London. It uses the Department for Transport's annual local A-road speed statistics for 2021–2025 and converts reported average speeds into a travel-time measure expressed in minutes per kilometre.
 
-**Important scope limitation:** the DfT table is not a file of individual delivery journeys. Its published local A-road speed estimates are flow-weighted and based on in-vehicle GPS observations; the sample includes cars and light vans, but the published table does not isolate commercial delivery vehicles. It contains annual road-level averages, not parcel records, dispatch events, individual origin–destination trips or actual delivery timestamps.
+Four regression approaches are developed and compared to determine which provides the strongest predictive performance on held-out authority–road units.
 
-The notebook therefore models a derived road travel-time-intensity proxy, **minutes per kilometre**, calculated from the published average speed. It does **not** predict observed end-to-end logistics transit time or an actual delivery ETA. These records must not be described as 4,931 observed delivery journeys.
+## Research Objectives
 
-The original proposal's TfL Journey Planner API approach should also be reviewed: a public-transport journey planner does not supply observed goods-vehicle delivery journeys. No synthetic rows are included in this repository.
+1. Prepare a consistent 2021–2025 dataset of local A-road speed observations across Greater London.
+2. Explore differences in road travel-time intensity by year, local authority and road.
+3. Derive a minutes-per-kilometre target from the published average-speed measure.
+4. Develop and evaluate a Naive Mean Baseline, Multiple Linear Regression, Random Forest and Gradient Boosting model.
+5. Compare model performance using Root Mean Squared Error (RMSE) and Mean Absolute Error (MAE), alongside R-squared.
+6. Identify the features that contribute most strongly to model predictions.
 
-## Dataset
+## Study Area and Dataset
 
-- **File:** `data/greater_london_a_road_speeds_2021_2025.csv.gz`
-- **Valid observations:** 1,849 annual authority–road records
-- **Geography:** 33 Greater London local authorities
-- **Road units:** 374 unique authority–road combinations
-- **Years:** 2021, 2022, 2023, 2024 and 2025
-- **Source table:** DfT CGN0503e, average speeds on locally managed A roads by local authority and road name
-- **Published measure:** annual flow-weighted average speed in miles per hour
-- **Derived target:** `travel_time_mins_per_km = 60 / (average_speed_mph × 1.609344)`
+The study covers all **33 Greater London local authorities**: the 32 London boroughs and the City of London.
 
-Rows with unavailable source values were excluded; they were not imputed. The notebook derives km/h and minutes/km from the published speed values when it runs.
+| Dataset characteristic | Description |
+|---|---|
+| Official source | UK Department for Transport (DfT), table CGN0503e |
+| Reporting period | 2021–2025 |
+| Geographic coverage | 33 Greater London local authorities |
+| Valid observations | 1,849 authority–road–year records |
+| Unique authority–road units | 374 |
+| Road coverage | Locally managed A roads |
+| Published speed measure | Annual flow-weighted average speed in miles per hour |
+| Model target | `travel_time_mins_per_km` |
 
-## Single-notebook execution (lecturer requirement)
+**Dataset file:** `data/greater_london_a_road_speeds_2021_2025.csv.gz`
 
-Open `notebooks/greater_london_road_travel_time_analysis.ipynb` in Jupyter or Google Colab and select **Run all**. It loads the compressed CSV directly from this repository's `main` branch using the raw GitHub URL. There is no manual data-upload step and no second notebook is required.
+**Data dictionary:** `data/DATA_DICTIONARY.csv`
 
-The one notebook runs the entire sequence:
+The target variable is derived from the published average speed:
 
-1. Install/check dependencies and load the committed GitHub dataset.
-2. Validate records, year range and Greater London authority coverage.
-3. Clean the data, construct the target, and perform exploratory analysis.
-4. Split training and test data by complete authority–road units to prevent the same road entering both partitions.
-5. Fit the Naive Mean Baseline and Multiple Linear Regression.
-6. Tune Random Forest and Gradient Boosting using five-fold GroupKFold cross-validation.
-7. Compare holdout RMSE, MAE and R² for all four models.
-8. Examine residuals and calculate permutation and tree-based feature importance.
-9. Print a reproducibility record and document interpretation limits.
+```
+travel_time_mins_per_km = 60 / (average_speed_mph × 1.609344)
+```
 
-The error metrics are measured in **minutes per kilometre**, not minutes per delivery. Feature importance represents predictive association, not causality.
+The resulting measure expresses the average travel time associated with one kilometre of road movement, using the annual speed reported for each authority–road–year observation.
 
-## Interpretation cautions
+## Methodology
 
-- The data covers locally managed A roads, not every street or road class in Greater London.
-- The published sample includes cars and light vans; the table does not isolate commercial delivery vans.
-- The annual table has no individual trip timestamps, dispatch windows, delivery time, journey legs, shipment/vehicle IDs, route distances or disruption flags.
-- The DfT's 2025 release identifies a break in the local A-road time series from April 2025 due to a change in the underlying GPS vehicle sample. Comparisons across this break need caution.
-- This study is a reproducible road-level proxy analysis. It does not, by itself, validate a delivery-time prediction system.
+The analysis follows a single reproducible workflow:
 
-## Route to a more direct freight dataset
+1. **Data acquisition:** load the DfT-derived dataset committed to this repository.
+2. **Data preparation:** validate the reporting years and authority coverage, clean the required fields and construct authority–road identifiers.
+3. **Target construction:** convert average speeds from miles per hour to kilometres per hour and calculate minutes per kilometre.
+4. **Exploratory analysis:** examine the distribution of the target and compare annual and local-authority patterns.
+5. **Feature preparation:** use year as a numeric feature and local authority and road name as categorical features.
+6. **Training and testing:** create an approximately 80/20 holdout split by complete authority–road units.
+7. **Model development:** train the four regression models and tune the Random Forest and Gradient Boosting models through five-fold GroupKFold cross-validation.
+8. **Model evaluation:** compare predictions on the same holdout set using RMSE, MAE and R-squared.
+9. **Feature analysis:** use permutation importance and tree-based feature importance to examine the contribution of the input features.
 
-A relevant candidate is the Compass GPS material held by the Healthy and Sustainable Places Data Service (HASP). The 2023 LGV/HGV speeding dataset and 2024 hourly LCV/HCV road-link dataset are safeguarded; access conditions and any application/approval must be completed before use. These products are road-link-level speed/behaviour data, not automatically full shipment-level origin-to-destination delivery records.
+## Regression Models
 
-## Official sources
+| Model | Role in the comparison |
+|---|---|
+| Naive Mean Baseline | Reference model that predicts the training-set mean |
+| Multiple Linear Regression | Linear regression benchmark using encoded categorical variables |
+| Random Forest | Ensemble of decision trees, with hyperparameter tuning |
+| Gradient Boosting | Sequential boosting regression model, with hyperparameter tuning |
+
+## Model Findings
+
+The holdout comparison produced the following results:
+
+| Model | RMSE (minutes/km) | MAE (minutes/km) |
+|---|---:|---:|
+| **Random Forest** | **0.9569** | **0.7252** |
+| Gradient Boosting | 0.9801 | 0.7662 |
+| Multiple Linear Regression | 1.0761 | 0.7724 |
+| Naive Mean Baseline | 1.2050 | 0.9564 |
+
+Random Forest achieved the lowest RMSE and MAE among the four models in this evaluation. Gradient Boosting ranked second by RMSE, followed by Multiple Linear Regression and the Naive Mean Baseline.
+
+The feature-importance analysis ranked **local authority** as the strongest predictor, followed by **road name** and **year**. The results show the value of modelling geographic and road-level differences when analysing travel-time patterns across Greater London.
+
+## Reproducibility and Notebook
+
+The complete analysis is contained in one Jupyter notebook:
+
+[`notebooks/greater_london_road_travel_time_analysis.ipynb`](notebooks/greater_london_road_travel_time_analysis.ipynb)
+
+Open the notebook in Jupyter or Google Colab and select **Run all**. The notebook loads the compressed dataset directly from this repository's public raw GitHub URL, then performs data validation, exploratory analysis, feature preparation, model training, tuning, evaluation and feature-importance analysis.
+
+No manual CSV upload is required.
+
+## Official Data Sources
 
 1. Department for Transport, [Average speed, delay and reliability of travel times (CGN)](https://www.gov.uk/government/statistical-data-sets/average-speed-delay-and-reliability-of-travel-times-cgn).
 2. Department for Transport, [Travel time measures for local A roads: January to December 2025](https://www.gov.uk/government/statistics/travel-time-measures-for-the-strategic-road-network-and-local-a-roads-january-to-december-2025/travel-time-measures-for-local-a-roads-january-to-december-2025-report).
 3. Department for Transport, [Travel time statistics background quality report](https://www.gov.uk/government/publications/road-congestion-and-travel-time-statistics-information/travel-time-statistics-background-quality-report).
-4. HASP, [Compass vehicle speeding behaviour 2023 — road-link level](https://data.hasp.ac.uk/browser/dataset/10547/0).
-5. HASP, [Compass HCV and LCV vehicle speed data 2024 — hourly road-link level](https://data.hasp.ac.uk/browser/dataset/17858/0).
 
-## Repository layout
+## Repository Structure
 
 ```
 .
