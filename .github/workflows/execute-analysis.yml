@@ -69,6 +69,7 @@ jobs:
               "robustness_time_ordered_2024.csv",
               "five_km_leg_predictions.csv",
               "freight_share_scatter.png",
+              "permutation_importance.csv",
               "permutation_importance.png",
           ]
           missing = [name for name in expected if not (Path("outputs") / name).is_file()]
@@ -109,6 +110,7 @@ jobs:
               "robustness_time_ordered_2024.csv",
               "five_km_leg_predictions.csv",
               "freight_share_scatter.png",
+              "permutation_importance.csv",
               "permutation_importance.png",
           ]
           missing = [name for name in expected if not (Path("outputs") / name).is_file()]
