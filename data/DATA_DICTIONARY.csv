@@ -1,6 +1,6 @@
 column,description,type,origin_or_calculation
 local_authority,Greater London local authority name,categorical,Observed in DfT CGN0503e
-ons_area_code,ONS local authority area code; join key and categorical predictor,categorical,Observed in DfT CGN0503e (local_authority_code in AADF)
+ons_area_code,ONS local authority area code; join key and categorical predictor,categorical,Observed in DfT CGN0503e; AADF local_authority_id mapped to ONS code using DfT local-authority lookup ons_code
 road_name,A-road number; join key and categorical predictor,categorical,Observed in both datasets; upper-cased with spaces removed
 year,Calendar year 2021 to 2025; numeric predictor,integer,Observed in both datasets
 average_speed_mph,Annual flow-weighted average speed of cars and vans,float,Observed in DfT CGN0503e
