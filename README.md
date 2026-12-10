@@ -15,7 +15,7 @@ The analysis uses two Department for Transport datasets:
 - **Annual A-road speeds:** DfT table CGN0503e, covering Greater London local authorities and the years 2021–2025. The source data is stored in data/.
 - **Annual average daily flow (AADF):** London road traffic records containing LGV, HGV and total motor-vehicle flows. The downloaded 2021–2025 London snapshot is stored in data/london_freight_flows_2021_2025.csv.gz.
 
-The datasets are joined by local-authority code, road name and year. The analysis derives road transit time in minutes per kilometre from average speed and constructs freight-flow measures from the LGV and HGV counts. The datasets are published under the Open Government Licence v3.0.
+The datasets are joined by local-authority code, road name and year. The live AADF records provide a DfT local_authority_id, which the notebook maps to the ONS code through the official DfT local-authority lookup. The analysis derives road transit time in minutes per kilometre from average speed and constructs freight-flow measures from the LGV and HGV counts. The datasets are published under the Open Government Licence v3.0.
 
 ## Research objectives
 
