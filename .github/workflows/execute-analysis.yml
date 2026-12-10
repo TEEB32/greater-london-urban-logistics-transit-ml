@@ -1,10 +1,13 @@
 name: Execute and verify analysis notebook
-# Re-run workflow after the DfT AADF authority-ID crosswalk correction.
 
 on:
   push:
     paths:
       - ".github/workflows/execute-analysis.yml"
+      - "notebooks/greater_london_road_travel_time_analysis.ipynb"
+      - "data/**"
+      - "README.md"
+      - "requirements.txt"
   workflow_dispatch:
 
 permissions:
@@ -36,6 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -f data/london_freight_flows_2021_2025.csv.gz
+          rm -rf outputs/* notebooks/outputs
           mkdir -p outputs
           jupyter nbconvert --to notebook --execute --inplace \
             --ExecutePreprocessor.timeout=2400 \
@@ -43,6 +47,7 @@ jobs:
           python - <<'PY'
           import nbformat
           from pathlib import Path
+
           nb = nbformat.read("notebooks/greater_london_road_travel_time_analysis.ipynb", as_version=4)
           output_text = "\n".join(
               output.get("text", "")
@@ -54,7 +59,22 @@ jobs:
           )
           snapshot = Path("data/london_freight_flows_2021_2025.csv.gz")
           assert snapshot.exists() and snapshot.stat().st_size > 0, "AADF snapshot was not created."
+
+          expected = [
+              "cleaning_log.csv",
+              "unmatched_roads.csv",
+              "model_comparison.csv",
+              "freight_variable_ablation.csv",
+              "robustness_without_2025.csv",
+              "robustness_time_ordered_2024.csv",
+              "five_km_leg_predictions.csv",
+              "freight_share_scatter.png",
+              "permutation_importance.png",
+          ]
+          missing = [name for name in expected if not (Path("outputs") / name).is_file()]
+          assert not missing, f"First run did not create expected outputs in outputs/: {missing}"
           print("First run downloaded and saved the London AADF snapshot.")
+          print("First run created all expected outputs:", expected)
           PY
           rm -rf /tmp/first_outputs
           cp -a outputs /tmp/first_outputs
@@ -69,6 +89,7 @@ jobs:
           import hashlib
           import nbformat
           from pathlib import Path
+
           nb = nbformat.read("notebooks/greater_london_road_travel_time_analysis.ipynb", as_version=4)
           output_text = "\n".join(
               output.get("text", "")
@@ -78,6 +99,20 @@ jobs:
           assert "Using the saved London freight-flow snapshot" in output_text, (
               "Second run did not use the saved London AADF snapshot."
           )
+
+          expected = [
+              "cleaning_log.csv",
+              "unmatched_roads.csv",
+              "model_comparison.csv",
+              "freight_variable_ablation.csv",
+              "robustness_without_2025.csv",
+              "robustness_time_ordered_2024.csv",
+              "five_km_leg_predictions.csv",
+              "freight_share_scatter.png",
+              "permutation_importance.png",
+          ]
+          missing = [name for name in expected if not (Path("outputs") / name).is_file()]
+          assert not missing, f"Second run is missing expected outputs: {missing}"
 
           def hashes(folder):
               result = {}
@@ -90,7 +125,7 @@ jobs:
           first = hashes("/tmp/first_outputs")
           second = hashes("outputs")
           assert first == second, "The two clean runs produced different output files."
-          assert first, "No analysis output files were generated."
+          assert set(first) == set(expected), "First run did not generate the complete expected output set."
           print("Using the saved London freight-flow snapshot")
           print("Second clean run reproduced all outputs identically.")
           print("Verified output files:", sorted(second))
