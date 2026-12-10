@@ -103,3 +103,10 @@ greater-london-urban-logistics-transit-ml/
 ├── README.md
 └── requirements.txt
 ```
+
+
+## Reproducibility and validation
+
+The notebook requires the committed road-speed and London AADF compressed CSV files. It does not download or replace the AADF snapshot. The GitHub Actions workflow executes the notebook twice in separate clean kernels, compares SHA-256 hashes for every generated output, and verifies that both committed input files remain unchanged. It does not commit generated outputs or modify the datasets.
+
+The time-ordered 2024 evaluation includes Linear Regression fold-level and road-level error diagnostics. The five-kilometre illustrative predictions report signed and absolute errors for the ten held-out 2025 observations with the highest aggregated freight flow.
