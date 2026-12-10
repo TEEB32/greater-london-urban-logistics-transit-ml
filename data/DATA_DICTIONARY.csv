@@ -1,9 +1,17 @@
 column,description,type,origin_or_calculation
 local_authority,Greater London local authority name,categorical,Observed in DfT CGN0503e
-ons_area_code,ONS local authority area code,categorical,Observed in DfT CGN0503e
-road_name,Locally managed A-road name or number,categorical,Observed in DfT CGN0503e
-year,Calendar year from 2021 through 2025,integer,Observed in DfT CGN0503e
-average_speed_mph,Annual flow-weighted average speed in miles per hour,float,Observed in DfT CGN0503e
-road_segment_id,Local authority plus road name identifier,string,Derived in notebook from ons_area_code and road_name
-average_speed_kmh,Average speed in kilometres per hour,float,Derived in notebook as average_speed_mph times 1.609344
-travel_time_mins_per_km,Minutes required to travel one kilometre at the reported average speed,float,Derived in notebook as 60 divided by average_speed_kmh; proxy rate not an individual journey duration
+ons_area_code,ONS local authority area code; join key and categorical predictor,categorical,Observed in DfT CGN0503e (local_authority_code in AADF)
+road_name,A-road number; join key and categorical predictor,categorical,Observed in both datasets; upper-cased with spaces removed
+year,Calendar year 2021 to 2025; numeric predictor,integer,Observed in both datasets
+average_speed_mph,Annual flow-weighted average speed of cars and vans,float,Observed in DfT CGN0503e
+transit_min_per_km,Target: minutes to travel one km at average speed,float,Derived as 60 / (average_speed_mph x 1.609344)
+lgvs,Light goods vehicles per day; freight predictor,float,AADF; link-length-weighted mean of count points per road and year
+all_hgvs,Heavy goods vehicles per day; freight predictor,float,AADF; link-length-weighted mean of count points per road and year
+all_motor_vehicles,All motor vehicles per day; total traffic predictor,float,AADF; link-length-weighted mean of count points per road and year
+freight_flow,LGVs plus HGVs per day; weight for freight-weighted MAE,float,Derived as lgvs + all_hgvs
+freight_share,Share of traffic that is goods vehicles; freight predictor,float,Derived as freight_flow / all_motor_vehicles
+hgv_share_of_freight,Share of goods vehicles that are HGVs; freight predictor,float,Derived as all_hgvs / freight_flow
+counted_share,Share of road length with counted (not estimated) flows; count-quality predictor,float,Derived from AADF estimation_method weighted by link_length_km
+count_points_per_km,Count points per km of road; count-quality predictor,float,Derived as number of count points / total link_length_km
+new_gps_sample,1 for 2025 after DfT GPS sample change in April 2025,binary,Derived from year
+road_unit,Area code plus road name; grouping for train/test split and CV only,string,Derived as ons_area_code + "_" + road_name
