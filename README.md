@@ -2,20 +2,25 @@
 
 ## Project overview
 
-This project compares machine-learning regression models for analysing road travel-time patterns relevant to urban logistics across Greater London. It combines annual A-road speed statistics with road traffic counts for light goods vehicles (LGVs) and heavy goods vehicles (HGVs).
+This project compares four regression approaches for estimating road-level transit-time patterns relevant to urban logistics across Greater London. It combines Department for Transport (DfT) annual A-road speed statistics with annual average daily flow (AADF) records for light goods vehicles (LGVs), heavy goods vehicles (HGVs) and total motor traffic.
 
-## Aim
+The analysis uses one observation per local-authority road segment and year. The target, `transit_min_per_km`, is derived from annual average road speed and represents estimated minutes per kilometre under annual average conditions. It is a road-level proxy, not an observed delivery-journey duration.
 
-The study evaluates a mean baseline, multiple linear regression, random forest and gradient boosting. It also tests whether LGV and HGV traffic variables improve prediction of road transit time, measured in minutes per kilometre.
+## Aim and research questions
+
+The study compares a mean baseline, multiple linear regression, random forest and gradient boosting, and tests whether LGV and HGV traffic variables add predictive information.
+
+- **RQ1:** Which of the four regression approaches predicts road transit time most accurately on road units held out from model training?
+- **RQ2:** Do LGV and HGV variables reduce prediction error beyond location, year and total traffic?
 
 ## Data
 
-The analysis uses two Department for Transport datasets:
+The analysis uses two DfT sources:
 
-- **Annual A-road speeds:** DfT table CGN0503e, covering Greater London local authorities and the years 2021–2025. The source data is stored in data/.
-- **Annual average daily flow (AADF):** London road traffic records containing LGV, HGV and total motor-vehicle flows. The downloaded 2021–2025 London snapshot is stored in data/london_freight_flows_2021_2025.csv.gz.
+- **Annual A-road speeds:** DfT table CGN0503e, Greater London local authorities, 2021–2025.
+- **Annual average daily flow (AADF):** London-region road traffic records containing LGV, HGV and total motor-vehicle flows.
 
-The datasets are joined by local-authority code, road name and year. The live AADF records provide a DfT local_authority_id, which the notebook maps to the ONS code through the official DfT local-authority lookup. The analysis derives road transit time in minutes per kilometre from average speed and constructs freight-flow measures from the LGV and HGV counts. The datasets are published under the Open Government Licence v3.0.
+The source snapshots are stored in `data/`. Records are joined by local-authority code, road name and year. The notebook maps DfT local-authority identifiers to ONS area codes using the official DfT lookup. Where several AADF count points share a road-year key, their traffic values are aggregated to road level using link-length-weighted averages. These repeated keys reflect multiple count points and are not treated as erroneous duplicate observations.
 
 ## Research objectives
 
@@ -24,14 +29,16 @@ The datasets are joined by local-authority code, road name and year. The live AA
 3. Explore the relationship between LGV/HGV traffic and road transit time.
 4. Train and compare the four regression approaches.
 5. Evaluate whether freight-traffic variables improve model performance.
-6. Identify the variables that contribute most to the selected model's predictions.
+6. Identify the variables that contribute most to model predictions.
 7. Illustrate model predictions for selected five-kilometre A-road legs.
 
 ## Methodology
 
-The notebook performs data loading, cleaning, feature engineering, exploratory analysis and a road-level train/test split. Entire road units are assigned to either training or test data, and the notebook asserts that no road_unit appears in both sets. Random Forest and Gradient Boosting are tuned using grouped five-fold cross-validation. Model performance is assessed using cross-validation RMSE, holdout RMSE, MAE, freight-weighted MAE and R-squared. An ablation comparison evaluates model performance with and without freight-traffic variables, while permutation importance examines predictor contributions.
+The notebook performs data loading, cleaning, feature engineering, exploratory analysis and a road-unit train/test split. Entire road units, defined by local-authority code plus road name, are assigned to either training or test data; an assertion checks that no road unit appears in both sets. Random Forest and Gradient Boosting are tuned using grouped five-fold cross-validation. The cross-validation RMSE is used to identify the cross-validation winner; holdout metrics are reported separately.
 
-A cleaning log records row and road-unit counts throughout preparation. The notebook reports duplicate join keys in both source datasets, flags and removes impossible speed values (at or below zero or above 70 mph), and lists unmatched speed roads by local authority and road. Two robustness checks compare results after excluding 2025 and under a time-ordered design that trains on 2021–2023 and tests on 2024.
+Performance is assessed using cross-validation RMSE, holdout RMSE, MAE, freight-weighted MAE and R-squared. Freight-weighted MAE weights road-level absolute errors by freight flow. An ablation comparison refits the models without the freight variables. Permutation importance on the held-out data examines predictor contributions.
+
+The notebook records row and road-unit counts during cleaning, audits repeated join keys, checks impossible speed values and reports unmatched speed roads. Two robustness checks compare results after excluding 2025 and under a time-ordered design that trains on 2021–2023 and tests on 2024. The time-ordered check evaluates later-year performance; because road units may appear in both periods, it is not a test on entirely unseen road units.
 
 ## Models
 
@@ -40,30 +47,34 @@ A cleaning log records row and road-unit counts throughout preparation. The note
 - Random Forest Regression
 - Gradient Boosting Regression
 
-## Research gap and limitations
+## Results
 
-The study addresses the challenge of analysing urban logistics transit-time patterns when detailed delivery-journey data is not available in the datasets used. It uses annual road-speed statistics and freight-vehicle traffic counts to examine whether road-level freight activity helps explain variation in transit-time estimates. The following limitations define the scope of the evidence and the questions that remain open for further research:
+The final matched dataset contains **1,849 road-year observations across 374 road units**. All 1,849 speed records matched to the AADF data. No impossible speed values were identified for removal.
 
-- **Proxy measure:** The target is derived from annual average road speeds. The datasets do not contain observed delivery trips, parcel movements, journey timestamps or individual delivery routes.
-- **Vehicle coverage:** Speed observations cover cars and vans, rather than lorries. The LGV and HGV traffic counts are separate measures, and van counts include non-delivery use.
-- **Limited journey conditions:** The datasets do not provide time-of-day, weather, roadworks or individual journey-length information.
-- **Estimated traffic counts:** Some road-level traffic counts are estimates rather than direct observations.
-- **Change in speed-data sample:** The DfT changed its GPS speed sample in April 2025, which may affect comparability across the study period.
-- **Geographical and analytical scope:** The analysis is limited to A-roads. The relationships identified are associations and should not be interpreted as evidence of causation.
+| Model | Grouped CV RMSE | Holdout RMSE | Holdout MAE | Freight-weighted MAE | Holdout R² |
+|---|---:|---:|---:|---:|---:|
+| Random Forest | **0.8056** | 0.8106 | 0.5914 | 0.5740 | 0.5279 |
+| Gradient Boosting | 0.8162 | **0.7720** | **0.5774** | **0.5344** | **0.5718** |
+| Naive Mean Baseline | 1.1252 | 1.1928 | 0.8936 | 1.2435 | -0.0222 |
+| Multiple Linear Regression | 1.1321 | 0.9372 | 0.7207 | 0.6673 | 0.3690 |
 
-These limitations point to opportunities for further research using observed delivery-vehicle journeys, more detailed temporal and route-level information, and a broader range of road types.
+Random Forest has the lowest grouped cross-validation RMSE and is the cross-validation winner. Gradient Boosting performs best on the main holdout RMSE, MAE, freight-weighted MAE and R². The results therefore show different strengths across the two ensemble models rather than one model leading every metric.
+
+The freight-variable ablation does **not** show a consistent improvement across models. Adding freight variables reduces grouped CV RMSE for Multiple Linear Regression from 1.1421 to 1.1321 min/km. It increases CV RMSE for Random Forest from 0.7986 to 0.8056 and for Gradient Boosting from 0.8035 to 0.8162 min/km. The evidence does not support a general claim that freight variables improve predictive accuracy for every model.
+
+The broad performance pattern remains similar when 2025 is excluded. The separate time-ordered check provides a later-year evaluation using 2021–2023 for training and 2024 for testing; its results are reported separately because it does not hold out entire road units across time.
+
+## Research gap and scope
+
+The study examines whether open road-speed and freight-count data can support road-level transit-time estimation when detailed delivery-journey data are not part of the analysis. It provides a reproducible comparison of regression approaches and a direct test of the incremental predictive value of freight counts.
+
+The target is derived from annual average road speeds. The datasets do not contain observed delivery trips, parcel movements, journey timestamps or individual delivery routes. Speed observations cover cars and vans rather than lorries; LGV and HGV counts are separate traffic measures, and van counts include non-delivery use. The data do not provide time-of-day, weather, roadworks or individual journey-length information. Some traffic counts are estimates rather than direct observations. The DfT changed its GPS speed sample in April 2025, which may affect comparability across the study period. The analysis is limited to A-roads, and identified relationships are associations rather than causal effects.
 
 ## Run the analysis
 
-Open notebooks/greater_london_road_travel_time_analysis.ipynb in Jupyter or Google Colab and select **Run all**. The notebook loads the road-speed data from this repository and uses the committed London AADF snapshot, so no manual file upload is needed.
+Open `notebooks/greater_london_road_travel_time_analysis.ipynb` in Jupyter or Google Colab and select **Run all**. The notebook loads the road-speed data and the committed London AADF snapshot from this repository. No manual file upload is required.
 
-The executed notebook and the outputs/ folder contain the data audit, unmatched-road list, model comparison, freight-variable ablation, robustness tables, five-kilometre leg predictions and figures. The notebook also downloads the AADF data and saves it to data/london_freight_flows_2021_2025.csv.gz when the snapshot is not present.
-
-Install the packages listed in requirements.txt before running the notebook in a local Jupyter environment.
-
-## Results
-
-The executed notebook and outputs/ contain the results, including model-comparison and ablation tables, both robustness checks, the cleaning log, unmatched-road list, five-kilometre leg predictions and saved figures.
+Install the packages listed in `requirements.txt` before running the notebook locally. The notebook creates the audit tables, model-comparison and ablation tables, robustness tables, five-kilometre leg predictions, permutation-importance table and figures in `outputs/`.
 
 ## Repository structure
 
@@ -83,6 +94,7 @@ greater-london-urban-logistics-transit-ml/
 │   ├── robustness_without_2025.csv
 │   ├── robustness_time_ordered_2024.csv
 │   ├── five_km_leg_predictions.csv
+│   ├── permutation_importance.csv
 │   ├── freight_share_scatter.png
 │   └── permutation_importance.png
 ├── .github/
