@@ -12,8 +12,8 @@ The study evaluates a mean baseline, multiple linear regression, random forest a
 
 The analysis uses two Department for Transport datasets:
 
-- **Annual A-road speeds:** DfT table CGN0503e, covering Greater London local authorities and the years 2021–2025. The source data is stored in `data/`.
-- **Annual average daily flow (AADF):** London road traffic records containing LGV, HGV and total motor-vehicle flows. The notebook downloads the records from the [DfT London road traffic data](https://roadtraffic.dft.gov.uk/regions/E12000007) when a saved snapshot is not present.
+- **Annual A-road speeds:** DfT table CGN0503e, covering Greater London local authorities and the years 2021–2025. The source data is stored in data/.
+- **Annual average daily flow (AADF):** London road traffic records containing LGV, HGV and total motor-vehicle flows. The downloaded 2021–2025 London snapshot is stored in data/london_freight_flows_2021_2025.csv.gz.
 
 The datasets are joined by local-authority code, road name and year. The analysis derives road transit time in minutes per kilometre from average speed and constructs freight-flow measures from the LGV and HGV counts. The datasets are published under the Open Government Licence v3.0.
 
@@ -29,7 +29,9 @@ The datasets are joined by local-authority code, road name and year. The analysi
 
 ## Methodology
 
-The notebook performs data loading, cleaning, feature engineering, exploratory analysis and a road-level train/test split. Entire road units are assigned to either training or test data. Random Forest and Gradient Boosting are tuned using grouped five-fold cross-validation. Model performance is assessed using cross-validation RMSE, holdout RMSE, MAE, freight-weighted MAE and R-squared. An ablation comparison evaluates model performance with and without freight-traffic variables, while permutation importance examines predictor contributions.
+The notebook performs data loading, cleaning, feature engineering, exploratory analysis and a road-level train/test split. Entire road units are assigned to either training or test data, and the notebook asserts that no road_unit appears in both sets. Random Forest and Gradient Boosting are tuned using grouped five-fold cross-validation. Model performance is assessed using cross-validation RMSE, holdout RMSE, MAE, freight-weighted MAE and R-squared. An ablation comparison evaluates model performance with and without freight-traffic variables, while permutation importance examines predictor contributions.
+
+A cleaning log records row and road-unit counts throughout preparation. The notebook reports duplicate join keys in both source datasets, flags and removes impossible speed values (at or below zero or above 70 mph), and lists unmatched speed roads by local authority and road. Two robustness checks compare results after excluding 2025 and under a time-ordered design that trains on 2021–2023 and tests on 2024.
 
 ## Models
 
@@ -53,15 +55,15 @@ These limitations point to opportunities for further research using observed del
 
 ## Run the analysis
 
-Open [`notebooks/greater_london_road_travel_time_analysis.ipynb`](notebooks/greater_london_road_travel_time_analysis.ipynb) in Jupyter or Google Colab and select **Run all**.
+Open notebooks/greater_london_road_travel_time_analysis.ipynb in Jupyter or Google Colab and select **Run all**. The notebook loads the road-speed data from this repository and uses the committed London AADF snapshot, so no manual file upload is needed.
 
-The notebook loads the road-speed dataset directly from this repository. It downloads London's DfT AADF data when a saved freight-flow snapshot is not available and saves the downloaded file in `data/`. Committing that generated snapshot to the repository makes subsequent runs use the same traffic-flow input.
+The executed notebook and the outputs/ folder contain the data audit, unmatched-road list, model comparison, freight-variable ablation, robustness tables, five-kilometre leg predictions and figures. The notebook also downloads the AADF data and saves it to data/london_freight_flows_2021_2025.csv.gz when the snapshot is not present.
 
-Install the packages listed in [`requirements.txt`](requirements.txt) before running the notebook in a local Jupyter environment.
+Install the packages listed in requirements.txt before running the notebook in a local Jupyter environment.
 
 ## Results
 
-The notebook generates the model-comparison table, freight-variable ablation results, permutation-importance chart and illustrative five-kilometre road-leg predictions when executed.
+The executed notebook and outputs/ contain the results, including model-comparison and ablation tables, both robustness checks, the cleaning log, unmatched-road list, five-kilometre leg predictions and saved figures.
 
 ## Repository structure
 
@@ -69,9 +71,23 @@ The notebook generates the model-comparison table, freight-variable ablation res
 greater-london-urban-logistics-transit-ml/
 ├── data/
 │   ├── greater_london_a_road_speeds_2021_2025.csv.gz
+│   ├── london_freight_flows_2021_2025.csv.gz
 │   └── DATA_DICTIONARY.csv
 ├── notebooks/
 │   └── greater_london_road_travel_time_analysis.ipynb
+├── outputs/
+│   ├── cleaning_log.csv
+│   ├── unmatched_roads.csv
+│   ├── model_comparison.csv
+│   ├── freight_variable_ablation.csv
+│   ├── robustness_without_2025.csv
+│   ├── robustness_time_ordered_2024.csv
+│   ├── five_km_leg_predictions.csv
+│   ├── freight_share_scatter.png
+│   └── permutation_importance.png
+├── .github/
+│   └── workflows/
+│       └── execute-analysis.yml
 ├── README.md
 └── requirements.txt
 ```
