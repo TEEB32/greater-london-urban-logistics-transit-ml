@@ -1,0 +1,7 @@
+step,rows,road_units
+Raw speed rows,1849,374
+After dropping missing keys/speed,1849,374
+After impossible-speed removal,1849,374
+After speed-to-AADF merge,1849,374
+After dropping unmatched/missing freight values,1849,374
+Final dataset,1849,374
